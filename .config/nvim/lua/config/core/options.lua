@@ -33,3 +33,20 @@ opt.backspace = "indent,eol,start" -- allow backspace on indent, end of line or 
 opt.splitright = true -- split vertical window to the right
 opt.splitbelow = true -- split horizontal window to the bottom
 
+
+-- clipboard
+-- ヤンクを OSC 52 で端末（Windows Terminal）へ送り、Windows のクリップボードに入れる。
+-- WSL でも、SSH でつないだサーバーでも同じ設定で動く（端末が受け取るので、clip.exe や win32yank が要らない）。
+-- nvim 0.10 は端末に OSC 52 が使えるかを問い合わせて自動で切り替えるが、Windows Terminal はその問い合わせに答えないので、明示する。
+-- 貼り付けは Windows Terminal が OSC 52 の読み取りに答えないので、nvim の中のレジスタから貼る。
+-- Windows で写したものは端末の貼り付け（Ctrl+Shift+V か右クリック）で入れる。
+local osc52 = require("vim.ui.clipboard.osc52")
+local function paste_from_register()
+  return { vim.fn.split(vim.fn.getreg(""), "\n"), vim.fn.getregtype("") }
+end
+vim.g.clipboard = {
+  name = "OSC 52",
+  copy = { ["+"] = osc52.copy("+"), ["*"] = osc52.copy("*") },
+  paste = { ["+"] = paste_from_register, ["*"] = paste_from_register },
+}
+opt.clipboard = "unnamedplus" -- y や d がそのまま Windows のクリップボードに入る。嫌なら消して "+y で写す
